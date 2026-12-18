@@ -1,6 +1,6 @@
 ---
 name: readable-coding
-description: "Rules for writing code that a human will read and run locally, in R, Python and Linux shell (bash): R scripts / R Markdown / Quarto, Python scripts / Jupyter notebooks, shell commands and bash scripts. Short one-purpose chunks, existing package functions and standard tools instead of hand-rolled code, default output and plots, a short step / input / output comment at the top of every block, surfacing assumptions, surgical edits, and doing only what the user asked. R Markdown / Quarto deliverables are written as knitted HTML reports (numbered sections, floating TOC, results shown as tables, code folding with code shown by default). Use whenever delivering code, a notebook, a report or command lines to the user, especially for bioinformatics / machine learning analyses (preprocessing, PCA, clustering, Leiden, random forest, scikit-learn, mixOmics, multi-omics data preparation, command-line file processing). Style modelled on teaching code such as the ML4LS course (payamemami.com)."
+description: "Rules for writing code that a human will read and run locally, in R, Python and Linux shell (bash): R scripts / R Markdown / Quarto, Python scripts / Jupyter notebooks, shell commands and bash scripts. Short one-purpose blocks built up step by step (one case first, then a loop or function), existing package functions and standard tools instead of hand-rolled code, default output, one plot per block saved as PDF, few comments, code and comments in English, surfacing assumptions, surgical edits, and doing only what the user asked. R Markdown / Quarto deliverables are written as knitted HTML reports. Use whenever delivering code, a notebook, a report or command lines to the user, especially for bioinformatics / machine learning analyses (preprocessing, PCA, clustering, random forest, scikit-learn, multi-omics data preparation, spatial and single-cell analysis, command-line file processing). Style modelled on teaching code such as the ML4LS course (payamemami.com)."
 ---
 
 # Readable coding · R / Python / Linux
@@ -16,7 +16,7 @@ Code snippets pasted in chat follow the same rules.
 
 Checks I run myself in the sandbox (assertions, comparisons with earlier results, numeric checks) are not bound by these rules, **but none of that checking code goes into the deliverable**. The one exception is reader-facing data checks in a rendered report (section 4.4): those belong in the report because the reader needs to see them.
 
-**Core principle: the reader runs the code step by step in RStudio / Jupyter / a terminal.** For every step, ask: can the reader tell what this step does just from the function or command name?
+**Core principle: the reader runs the code step by step in RStudio / Jupyter / a terminal.** For every step, ask: can the reader tell what this step does just from the function or command name? The code should read in the order a person would work the problem out: try one case, look at the result, take the next step.
 
 ---
 
@@ -36,9 +36,12 @@ Checks I run myself in the sandbox (assertions, comparisons with earlier results
 - Extra analyses I think are useful (more metrics, parameter grid scans, stability checks, extra output files) **stay out of the code**; suggest them in one sentence at the end of the reply.
 - No branches or fallback code for "might need it later".
 
-### 2.2 One step per block
-- Each code block / cell / command is usually 1–8 lines: read, inspect, filter, fit, predict, evaluate, plot — one block each.
-- Don't mix several ideas in one block.
+### 2.2 One step per block, built up the way a person works
+- Each code block / cell / command does one thing and is usually 1–8 lines: read, look, filter, compute, plot — one block each.
+- End a block with something to look at: the object, `head()`, a shape, a count, a quick plot. The reader checks each step before the next one.
+- **Do not implement everything in one step.** Work through one concrete case first (one sample, one gene, one time point), one small block per step. Only then repeat the same steps for the other cases, with a short loop or a small function that contains exactly the steps just shown. Never open with the finished function or loop.
+- Compute a number once, save it as a table, and plot from the table. Don't recompute inside plotting code.
+- Preparation that several notebooks need (reading, filtering, resampling) goes in its own earlier notebook or script that saves an intermediate file.
 
 ### 2.3 Use existing tools; don't hand-write algorithms
 - If a package or standard tool already does it, call it; don't re-implement it to "avoid an install".
@@ -48,28 +51,28 @@ Checks I run myself in the sandbox (assertions, comparisons with earlier results
 - Show objects and results directly; don't build formatted strings or hand-assembled summary tables (unless asked).
 - Exception: in a rendered report, a small `data.frame()` that lines up several numbers for the reader (dataset / rows / columns, check / value) is fine; see section 4.4.
 
-### 2.5 Default plot style
-- One plot per question; no label tweaking, custom palettes or multi-panel layouts unless asked or colouring by group is really needed.
+### 2.5 One plot per block, default style, saved as PDF
+- One plot per question and per block. Each panel or sub-plot of a figure gets its own block and its own file. Don't write one block that lays out a whole multi-panel figure unless the user asks for the assembled figure.
+- Default style: no label tweaking, custom palettes or layout code unless asked. Colours that carry meaning (cell types, conditions) are fine.
+- Quick looks at intermediate steps are just shown. Figures that are results are saved as PDF (vector, editable text), plus PNG for preview.
 
-### 2.6 A header comment on every block; few other comments
-- **Every code block / cell / script section starts with a short header comment of three lines: what this step does, its input, its output.**
-  ```r
-  # Step: keep genes expressed in at least 3 samples
-  # Input:  counts (gene x sample matrix)
-  # Output: counts_filtered (same format, fewer genes)
-  ```
-  Name the actual objects or files and their format (e.g. `counts`, gene x sample matrix; `data/meta.csv`). If a step only displays something, write `Output: printed table` or `Output: plot`. Use `#` in R, Python and bash.
-- Write these comments in the language the user writes in (Chinese user → Chinese comments), unless the user asks otherwise.
-- In notebooks, the header comment goes inside the block; add one sentence of prose after the block on the result. In rendered reports, the prose goes before the block instead (section 4.3).
-- Apart from the header, inline comments only for key numbers or parameter meanings.
+### 2.6 Few comments, in English
+- **No header comment on blocks, and no step / input / output lists.** Small steps and plain names should make the code readable on their own.
+- In notebooks, put one plain sentence of markdown before a block when it needs explaining: why the step is done, or what a number means. Many blocks need none.
+- In scripts and shell, at most one short comment line above a block.
+- Inline comments only for a key number, a unit or a parameter whose meaning is not obvious.
+- Don't restate in a comment what the code already says.
+- **Write code, comments, notebook text, file names and README files in English, whatever language the user writes in.** The reply in chat stays in the user's language. Use another language inside the code only if the user asks for it.
 
 ### 2.7 Repetition is fine; avoid over-abstraction
 - Don't define functions or classes used only once; use loops only for real parameter scans or batch file processing, and keep loop bodies short.
+- A function is justified when the same steps are needed for several cases, and it comes after those steps were shown on one case (2.2).
 
 ### 2.8 Run top to bottom; parameters at the top
 - Runs from top to bottom with no hidden state.
 - Fix the seed for any random step.
 - Paths and parameters the user may change go in one block at the top (data dir, output dir, `k`, `resolution`); all output is saved to the output dir. In R Markdown / Quarto reports, put them in the YAML `params:` field and use `params$seed` etc. in the code.
+- An analysis delivered as notebooks is a set of numbered notebooks that run in order. Each writes to `results/<step>/figures`, `tables`, `objects` and `logs`. If the project has `fair_utils.py` (from the pysc skill), use it: `fair.setup_step()`, `fair.out()`, `fair.save_fig()`, and `fair.write_run_info()` in the last cell. A README names the data sources (accession, DOI, commit), says how to run the notebooks and explains the columns of the tables.
 
 ### 2.9 Plain names
 - Use names like `expr`, `pca`, `keep`, `cluster`, `train`, `test`, `input_dir`; avoid cryptic abbreviations (e.g. `zf`, `cm`, `md`).
@@ -94,14 +97,14 @@ Checks I run myself in the sandbox (assertions, comparisons with earlier results
 - Use `package::function()` to show where a function comes from (e.g. `bluster::makeSNNGraph()`, `caret::confusionMatrix()`, `randomForest::tuneRF()`); use `library()` only for packages called repeatedly.
 - **Don't restrict yourself to base R to avoid installs**; put an `install.packages()` / `BiocManager::install()` block at the top.
 - Output: `print(model)`, `head()`, `dim()`, `table()`, `summary()`; not `cat(sprintf(...))`.
-- Plots: `plot()`, `boxplot()`, `hist()`, `barplot()`, `varImpPlot()`; no `png()` / `dev.off()` in the deliverable unless the user wants images saved.
+- Plots: `plot()`, `boxplot()`, `hist()`, `barplot()`, `varImpPlot()`. Result figures are saved as PDF (`pdf()` … `dev.off()`, or `ggsave("x.pdf")`); quick looks are just shown.
 - Randomness: `set.seed()`.
 - In Rmd, no `setwd()`; use `file.path(data_dir, ...)`.
 
 ### Python
 - Prefer ready-made pandas / numpy / scikit-learn / scipy functions, e.g. `train_test_split`, `RandomForestClassifier`, `classification_report`, `PCA`, `StandardScaler`, `silhouette_score`.
 - Output: in notebooks, let the last line of a cell show the result (`df.head()`, `df.shape`, `model`); in scripts, a plain `print(df.head())`, no elaborate f-string reports.
-- Plots: default `df.plot()`, `plt.scatter()`, `plt.hist()`; no styling, no complex subplot layouts.
+- Plots: default `df.plot()`, `plt.scatter()`, `plt.hist()`; no styling, no complex subplot layouts. Result figures are saved as PDF (`plt.savefig("x.pdf")` or `fair.save_fig()`).
 - Randomness: pass `random_state=42` (scikit-learn) or use `np.random.seed()`.
 - No unrequested `argparse`, type hints, `logging`, `class` or `if __name__ == "__main__":`; write simple scripts top to bottom.
 - No broad `try/except` that swallows errors; let it fail loudly.
@@ -173,7 +176,7 @@ format:
 - Flag slow or memory-heavy steps before they run.
 - When a step depends on a mapping or a choice, show it as a small markdown table in the prose (e.g. original stage → outcome category).
 - After the result, a sentence only when the result needs interpreting (e.g. "No duplicated patients were found.").
-- The three-line step / input / output header (2.6) still goes inside each chunk.
+- No header comment inside the chunk; the prose before it does that job (2.6).
 
 ### 4.4 Show results the reader can check
 - Inspect before you filter: print `table(x, useNA = "ifany")` in its own chunk, then filter in the next chunk.
@@ -220,8 +223,10 @@ Simple tasks don't need a verification list every time.
 - [ ] Any hand-written code that a package or standard tool already provides?
 - [ ] Any block longer than ~10 lines, or pipe longer than 3 stages? Can it be split?
 - [ ] Is all verification code (assertions, comparisons) removed, apart from reader-facing check tables in reports?
-- [ ] Does every block start with the three-line header (step / input / output)?
-- [ ] Are plots default style only?
+- [ ] Does each block do one step and end with something to look at?
+- [ ] Did I work one case through step by step before writing the loop or function?
+- [ ] Are comments few, with no header blocks, and is everything in the code in English?
+- [ ] One plot per block, default style, result figures saved as PDF?
 - [ ] Do paths and parameters need changing in one place only, at the top (or in `params:`)?
 - [ ] Rmd / qmd: numbered sections, floating TOC, `code_folding: show`, `df_print: kable`, hidden setup chunk, prose before each chunk, sample-flow table, `sessionInfo()` at the end?
 - [ ] Have I run it end to end in the sandbox without errors (done on my side, not in the deliverable)?
@@ -246,16 +251,10 @@ g <- igraph::graph_from_adjacency_matrix(snn, mode = "undirected", weighted = TR
 
 Write this:
 ```r
-# Step: build a shared nearest-neighbour graph from the first 10 PCs
-# Input:  pca (prcomp object)
-# Output: g (igraph graph)
 pcs <- pca$x[, 1:10]
 g <- bluster::makeSNNGraph(pcs, k = 10, type = "jaccard")
 ```
 ```r
-# Step: Leiden clustering on the graph
-# Input:  g (igraph graph)
-# Output: leiden (clustering result); printed cluster sizes
 set.seed(42)
 leiden <- igraph::cluster_leiden(g, objective_function = "modularity", resolution = 0.5)
 table(igraph::membership(leiden))
@@ -269,16 +268,10 @@ table(igraph::membership(leiden))
 Male breast cancer is rare and biologically different, so only female patients are kept.
 
 ```{r}
-# Step: count patients by gender
-# Input:  clin (patients x clinical variables)
-# Output: printed table
 table(clin$gender, useNA = "ifany")
 ```
 
 ```{r}
-# Step: keep female patients and record the count
-# Input:  clin
-# Output: clin (female patients only), flow (one more row)
 clin <- clin[which(clin$gender %in% "female"), ]
 flow <- add_step(flow, "Female", nrow(clin))
 ```
@@ -299,23 +292,64 @@ class RFPipeline:
 
 Write this:
 ```python
-# Step: split samples into training and test sets
-# Input:  X (feature table), y (labels)
-# Output: X_train, X_test, y_train, y_test
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42)
 ```
 ```python
-# Step: fit a random forest
-# Input:  X_train, y_train
-# Output: model (fitted RandomForestClassifier)
 model = RandomForestClassifier(n_estimators=100, random_state=42)
 model.fit(X_train, y_train)
 ```
 ```python
-# Step: evaluate on the test set
-# Input:  model, X_test, y_test
-# Output: printed classification report
 print(classification_report(y_test, model.predict(X_test)))
+```
+
+### Python notebook · build up, then repeat
+
+The task: show a gene on a tissue image for four time points.
+
+Don't write this (everything in one step, before anything was looked at):
+```python
+def expression_image(gene, day):
+    log_umi = np.log2(adata.obs_vector(gene, layer="counts") + 1)
+    vmax = np.ceil(np.percentile(log_umi[log_umi > 0], 99.5))
+    image = he[day].copy()
+    has_bin = bin_index[day] >= 0
+    value = log_umi[bin_index[day][has_bin]]
+    pixels = image[has_bin]
+    pixels[value > 0] = blues(np.clip(value[value > 0] / vmax, 0, 1))[:, :3]
+    image[has_bin] = pixels
+    return image
+
+fig, axes = plt.subplots(3, 4)
+for row, gene in zip(axes, GENES):
+    for ax, day in zip(row, DAYS):
+        ax.imshow(expression_image(gene, day))
+```
+
+Write this. One gene on one day first, each block ending with something to look at:
+
+*Cnn1* on day 0. The colour is log2(UMI + 1) of the bin.
+```python
+log_umi = np.log2(adata.obs_vector("Cnn1", layer="counts") + 1)
+has_bin = bin_index["D0"] >= 0
+value = log_umi[bin_index["D0"][has_bin]]
+value.max()
+```
+The top of the colour scale is the 99.5th percentile of the detected bins, rounded up.
+```python
+vmax = np.ceil(np.percentile(log_umi[log_umi > 0], 99.5))
+vmax
+```
+```python
+image = he["D0"].copy()
+pixels = image[has_bin]
+pixels[value > 0] = blues(np.clip(value[value > 0] / vmax, 0, 1))[:, :3]
+image[has_bin] = pixels
+plt.imshow(image)
+```
+Only now the same steps as a function, for any gene and day (the function body is the three blocks above), followed by one block and one PDF per gene:
+```python
+fig = plot_days({day: expression_image("Cnn1", day) for day in DAYS})
+fair.save_fig(dirs, "fig4I_spatial_cnn1", fig)
 ```
 
 ### Linux · Row count per sample
@@ -329,12 +363,9 @@ Write this:
 ```bash
 INPUT_DIR="data"
 
-# Step: count data rows in each sample file
-# Input:  data/*.tsv (one file per sample, with a header line)
-# Output: printed file name and row count
 for f in "$INPUT_DIR"/*.tsv; do
     echo "$f"
-    tail -n +2 "$f" | wc -l      # number of rows without the header
+    tail -n +2 "$f" | wc -l      # rows without the header line
 done
 ```
 
