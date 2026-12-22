@@ -1,6 +1,6 @@
 ---
 name: readable-coding
-description: "Rules for writing code that a human will read and run locally, in R, Python and Linux shell (bash): R scripts / R Markdown / Quarto, Python scripts / Jupyter notebooks, shell commands and bash scripts. Short one-purpose blocks built up step by step (one case first, then a loop or function), existing package functions and standard tools instead of hand-rolled code, default output, one plot per block saved as PDF, few comments, code and comments in English, surfacing assumptions, surgical edits, and doing only what the user asked. R Markdown / Quarto deliverables are written as knitted HTML reports. Use whenever delivering code, a notebook, a report or command lines to the user, especially for bioinformatics / machine learning analyses (preprocessing, PCA, clustering, random forest, scikit-learn, multi-omics data preparation, spatial and single-cell analysis, command-line file processing). Style modelled on teaching code such as the ML4LS course (payamemami.com)."
+description: "Rules for writing code that a human will read and run locally, in R, Python and Linux shell (bash): R scripts / R Markdown / Quarto, Python scripts / Jupyter notebooks, shell commands and bash scripts. Short one-purpose blocks built up step by step (one case first, then a loop or function), existing package functions and standard tools instead of hand-rolled code, default output, one plot per block drawn at print size and saved as PDF, few comments, code and comments in English, surfacing assumptions, surgical edits, and doing only what the user asked. R Markdown / Quarto deliverables are written as knitted HTML reports. Use whenever delivering code, a notebook, a report or command lines to the user, especially for bioinformatics / machine learning analyses (preprocessing, PCA, clustering, random forest, scikit-learn, multi-omics data preparation, spatial and single-cell analysis, command-line file processing). Style modelled on teaching code such as the ML4LS course (payamemami.com)."
 ---
 
 # Readable coding · R / Python / Linux
@@ -51,10 +51,52 @@ Checks I run myself in the sandbox (assertions, comparisons with earlier results
 - Show objects and results directly; don't build formatted strings or hand-assembled summary tables (unless asked).
 - Exception: in a rendered report, a small `data.frame()` that lines up several numbers for the reader (dataset / rows / columns, check / value) is fine; see section 4.4.
 
-### 2.5 One plot per block, default style, saved as PDF
+### 2.5 One plot per block, drawn at print size on a shared grid, saved as PDF
 - One plot per question and per block. Each panel or sub-plot of a figure gets its own block and its own file. Don't write one block that lays out a whole multi-panel figure unless the user asks for the assembled figure.
 - Default style: no label tweaking, custom palettes or layout code unless asked. Colours that carry meaning (cell types, conditions) are fine.
-- Quick looks at intermediate steps are just shown. Figures that are results are saved as PDF (vector, editable text), plus PNG for preview.
+- Quick looks at intermediate steps are just shown, at default size.
+- **Figures that are results are drawn at the size they will have in print, on a canvas taken from one grid.** A plot may end up beside its sibling plots or beside a plot from a different analysis, so every result plot follows the same few rules and any of them can be placed next to any other at 100%, without scaling:
+  - **The canvas is a whole number of grid cells.** Unless the user names a journal, the page is 180 mm wide: 12 columns of 13.17 mm, 2 mm apart. A row unit is 28 mm, also 2 mm apart.
+
+    | Columns | Width (mm) | Typical content |
+    |---|---|---|
+    | 3 | 43.5 | one comparison (box or bar plot of 2–4 groups), one time course, a Venn diagram |
+    | 4 or 5 | 58.7 or 73.8 | scatter-type plots: volcano, UMAP, ROC curve, correlation |
+    | 6 | 89.0 | heat map, dot plot, network, image rows across 3–4 conditions (also one journal column) |
+    | 8 or 9 | 119.3 or 134.5 | a wide heat map or a long ranked list beside a 4- or 3-column plot |
+    | 12 | 180.0 | a row of many small plots, a long lollipop or bar chart |
+
+    Height is 1, 2 or 3 units: 28, 58 or 88 mm. The standard plot is 2 units. Two 1-unit plots stacked are exactly as high as one standard plot, so a small repeated plot (one time course, one image row) is 1 unit. Use 3 units only for a long list on the y axis.
+  - **Shape follows content, never a default square.** Images and maps keep their true aspect ratio; many categories on the x axis make a wide plot, many on the y axis a tall one. Choose the cell that the data fills.
+  - **The same frame inside every canvas.** Place the axes in millimetres. Don't use `tight_layout`, `constrained` layout or `bbox_inches="tight"`: they move the axes with the length of the labels, and then plots stop lining up. The axes start 8.5 mm from the left edge and 7 mm from the bottom, and end 1.5 mm from the right and 4.5 mm from the top. The top 4.5 mm holds the title, left-aligned and starting 5 mm from the left, which leaves the corner free for the panel letter added at assembly. Long category labels: widen the left margin only. With one frame, axis lines, titles and baselines line up in any combination.
+  - **Fill the cell.** The data area takes the whole frame. Legends, colour bars and size keys go inside the canvas: in an empty part of the axes, as direct labels, or in a narrow strip at the right. Don't hang a legend outside the canvas and don't keep an empty band for one.
+  - **One look for the whole project,** set once near the top and never per plot: Arial; title 6.5 pt bold, axis labels 6 pt, tick labels and legends 5.5 pt, nothing below 5 pt, gene names in italics; axis lines 0.5 pt, data lines 0.8 pt; no top or right spine; white background, no box around the canvas. Colours come from one dictionary, so a group has the same colour in every plot.
+  - **Each plot can be read alone:** its own title, axis labels with units, scale bar. In a series (the same plot for several genes) the legend and the colour-bar label are drawn once, in the first plot; column headers are drawn once per image row.
+  - **Images with measurements:** one image row per gene (1 unit high), one column per condition, the gene name in the title strip, one scale bar, one colour bar. The measurement that goes with it is a 1-unit plot of its own, so the image row and its line plot sit on the same row.
+  - Save as PDF with editable text plus PNG for preview. The PDF has exactly the canvas size. Give each plot's cell size in the notebook or README ("6 × 1, 89 × 28 mm").
+  ```python
+  MM = 1 / 25.4                       # millimetres to inches
+  COLUMN, GAP, ROW = 13.17, 2, 28     # 12 columns across a 180 mm page
+  mpl.rcParams.update({"font.family": "Arial", "font.size": 6, "axes.labelsize": 6, "xtick.labelsize": 5.5,
+                       "ytick.labelsize": 5.5, "legend.fontsize": 5.5, "axes.linewidth": 0.5, "lines.linewidth": 0.8,
+                       "axes.spines.top": False, "axes.spines.right": False, "pdf.fonttype": 42})
+
+  def canvas(columns, rows, title):
+      width = columns * COLUMN + (columns - 1) * GAP
+      height = rows * ROW + (rows - 1) * GAP
+      fig = plt.figure(figsize=(width * MM, height * MM))
+      ax = fig.add_axes([8.5 / width, 7 / height, (width - 10) / width, (height - 11.5) / height])
+      fig.text(5 / width, 1 - 2.4 / height, title, va="center", fontsize=6.5, fontweight="bold")
+      return fig, ax
+  ```
+  ```python
+  fig, ax = canvas(4, 2, "High vs low symptom score")      # 58.7 x 58 mm
+  ax.scatter(volcano["log2fc"], volcano["neg_log10_p"], s=4, c=volcano["group"].map(group_colors))
+  fig.savefig(out / "volcano.pdf")
+  ```
+  ```r
+  ggsave("volcano.pdf", width = 58.7, height = 58, units = "mm")
+  ```
 
 ### 2.6 Few comments, in English
 - **No header comment on blocks, and no step / input / output lists.** Small steps and plain names should make the code readable on their own.
@@ -72,7 +114,7 @@ Checks I run myself in the sandbox (assertions, comparisons with earlier results
 - Runs from top to bottom with no hidden state.
 - Fix the seed for any random step.
 - Paths and parameters the user may change go in one block at the top (data dir, output dir, `k`, `resolution`); all output is saved to the output dir. In R Markdown / Quarto reports, put them in the YAML `params:` field and use `params$seed` etc. in the code.
-- An analysis delivered as notebooks is a set of numbered notebooks that run in order. Each writes to `results/<step>/figures`, `tables`, `objects` and `logs`. If the project has `fair_utils.py` (from the pysc skill), use it: `fair.setup_step()`, `fair.out()`, `fair.save_fig()`, and `fair.write_run_info()` in the last cell. A README names the data sources (accession, DOI, commit), says how to run the notebooks and explains the columns of the tables.
+- An analysis delivered as notebooks is a set of numbered notebooks that run in order. Each writes to `results/<step>/figures`, `tables`, `objects` and `logs`. If the project has `fair_utils.py` (from the pysc skill), use it: `fair.setup_step()`, `fair.out()` for output paths, and `fair.write_run_info()` in the last cell. A README names the data sources (accession, DOI, commit), says how to run the notebooks and explains the columns of the tables.
 
 ### 2.9 Plain names
 - Use names like `expr`, `pca`, `keep`, `cluster`, `train`, `test`, `input_dir`; avoid cryptic abbreviations (e.g. `zf`, `cm`, `md`).
@@ -97,14 +139,14 @@ Checks I run myself in the sandbox (assertions, comparisons with earlier results
 - Use `package::function()` to show where a function comes from (e.g. `bluster::makeSNNGraph()`, `caret::confusionMatrix()`, `randomForest::tuneRF()`); use `library()` only for packages called repeatedly.
 - **Don't restrict yourself to base R to avoid installs**; put an `install.packages()` / `BiocManager::install()` block at the top.
 - Output: `print(model)`, `head()`, `dim()`, `table()`, `summary()`; not `cat(sprintf(...))`.
-- Plots: `plot()`, `boxplot()`, `hist()`, `barplot()`, `varImpPlot()`. Result figures are saved as PDF (`pdf()` … `dev.off()`, or `ggsave("x.pdf")`); quick looks are just shown.
+- Plots: `plot()`, `boxplot()`, `hist()`, `barplot()`, `varImpPlot()`. Result figures are saved as PDF at print size in a cell of the grid in 2.5 (`ggsave("x.pdf", width = 58.7, height = 58, units = "mm")`), with one theme set once by `theme_set()` and the legend inside the panel; quick looks are just shown. ggplot2 gives the panel whatever the labels leave over, so when plots must line up exactly, fix the panel size as well (for example `ggh4x::force_panelsizes()`).
 - Randomness: `set.seed()`.
 - In Rmd, no `setwd()`; use `file.path(data_dir, ...)`.
 
 ### Python
 - Prefer ready-made pandas / numpy / scikit-learn / scipy functions, e.g. `train_test_split`, `RandomForestClassifier`, `classification_report`, `PCA`, `StandardScaler`, `silhouette_score`.
 - Output: in notebooks, let the last line of a cell show the result (`df.head()`, `df.shape`, `model`); in scripts, a plain `print(df.head())`, no elaborate f-string reports.
-- Plots: default `df.plot()`, `plt.scatter()`, `plt.hist()`; no styling, no complex subplot layouts. Result figures are saved as PDF (`plt.savefig("x.pdf")` or `fair.save_fig()`).
+- Plots: default `df.plot()`, `plt.scatter()`, `plt.hist()`; no styling, no complex subplot layouts. Result figures are drawn on a grid cell with the fixed frame of 2.5 and saved with `fig.savefig("x.pdf")`. `fair.save_fig()` crops to the content, so use it only for quick-look plots.
 - Randomness: pass `random_state=42` (scikit-learn) or use `np.random.seed()`.
 - No unrequested `argparse`, type hints, `logging`, `class` or `if __name__ == "__main__":`; write simple scripts top to bottom.
 - No broad `try/except` that swallows errors; let it fail loudly.
@@ -226,7 +268,8 @@ Simple tasks don't need a verification list every time.
 - [ ] Does each block do one step and end with something to look at?
 - [ ] Did I work one case through step by step before writing the loop or function?
 - [ ] Are comments few, with no header blocks, and is everything in the code in English?
-- [ ] One plot per block, default style, result figures saved as PDF?
+- [ ] One plot per block, default style? Result figures drawn at print size on the shared grid (whole cells, same frame, same fonts and colours, legend inside the canvas) and saved as PDF without cropping?
+- [ ] Could each result plot be placed beside any other plot of the project at 100% and line up?
 - [ ] Do paths and parameters need changing in one place only, at the top (or in `params:`)?
 - [ ] Rmd / qmd: numbered sections, floating TOC, `code_folding: show`, `df_print: kable`, hidden setup chunk, prose before each chunk, sample-flow table, `sessionInfo()` at the end?
 - [ ] Have I run it end to end in the sandbox without errors (done on my side, not in the deliverable)?
@@ -349,7 +392,7 @@ plt.imshow(image)
 Only now the same steps as a function, for any gene and day (the function body is the three blocks above), followed by one block and one PDF per gene:
 ```python
 fig = plot_days({day: expression_image("Cnn1", day) for day in DAYS})
-fair.save_fig(dirs, "fig4I_spatial_cnn1", fig)
+fig.savefig(fair.out(dirs, "figures", "fig4I_spatial_cnn1.pdf"))
 ```
 
 ### Linux · Row count per sample
